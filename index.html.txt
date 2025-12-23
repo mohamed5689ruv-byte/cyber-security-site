@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>Vega Security</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:black;color:gold;font-family:Tahoma;overflow:hidden}
+canvas{position:fixed;top:0;left:0;z-index:-1}
+.page{display:none;height:100vh;justify-content:center;align-items:center}
+.active{display:flex}
+.box{
+ width:430px;max-height:90vh;overflow:auto;
+ border:2px solid gold;padding:20px;border-radius:10px;
+ box-shadow:0 0 20px gold;background:rgba(0,0,0,.9)
+}
+h1,h2{text-align:center}
+label{display:block;margin-top:8px}
+input,button{
+ width:100%;padding:8px;margin-top:5px;
+ background:black;color:gold;border:1px solid gold;border-radius:5px
+}
+button{margin-top:10px;font-weight:bold;cursor:pointer}
+button:hover{background:gold;color:black}
+.user{
+ border:1px solid gold;padding:8px;margin-top:8px;border-radius:5px
+}
+.small{text-align:center;font-size:13px}
+</style>
+</head>
+<body>
+
+<canvas id="matrix"></canvas>
+
+<!-- تسجيل -->
+<div class="page active" id="login">
+<div class="box">
+<h1>Vega Security</h1>
+<label>اسم المستخدم</label><input id="user">
+<label>كلمة المرور</label><input type="password" id="pass">
+<button onclick="login()">دخول</button>
+<div class="small">الأعضاء الجدد يحتاجون موافقة</div>
+<button onclick="show('signup')">إنشاء حساب</button>
+</div>
+</div>
+
+<!-- إنشاء حساب -->
+<div class="page" id="signup">
+<div class="box">
+<h1>إنشاء حساب</h1>
+<label>اسم المستخدم</label><input id="su">
+<label>كلمة المرور</label><input type="password" id="sp">
+<button onclick="signup()">إرسال للمراجعة</button>
+<button onclick="show('login')">رجوع</button>
+</div>
+</div>
+
+<!-- لوحة الأدمن -->
+<div class="page" id="admin">
+<div class="box">
+<h1>👑 لوحة الأدمن - Vega Man</h1>
+<div id="usersList"></div>
+<button onclick="logout()">تسجيل خروج</button>
+</div>
+</div>
+
+<!-- مستخدم -->
+<div class="page" id="home">
+<div class="box">
+<h1 id="welcome"></h1>
+<div class="small">تمت الموافقة على حسابك ✅</div>
+<button onclick="logout()">تسجيل خروج</button>
+</div>
+</div>
+
+<script>
+// Matrix
+const c=document.getElementById("matrix"),ctx=c.getContext("2d");
+c.width=innerWidth;c.height=innerHeight;
+let l="01ABCDEF",f=16,cols=c.width/f,d=[];
+for(let i=0;i<cols;i++)d[i]=1;
+setInterval(()=>{
+ctx.fillStyle="rgba(0,0,0,.05)";
+ctx.fillRect(0,0,c.width,c.height);
+ctx.fillStyle="gold";
+ctx.font=f+"px monospace";
+for(let i=0;i<d.length;i++){
+let t=l[Math.floor(Math.random()*l.length)];
+ctx.fillText(t,i*f,d[i]*f);
+if(d[i]*f>c.height&&Math.random()>0.98)d[i]=0;
+d[i]++;
+}},50);
+
+// بيانات
+let users=JSON.parse(localStorage.getItem("users")||"{}");
+const ADMIN_USER="Vega Man";
+const ADMIN_PASS="admin123";
+
+function signup(){
+ if(!su.value||!sp.value){alert("اكمل البيانات");return;}
+ if(users[su.value]){alert("المستخدم موجود");return;}
+ users[su.value]={pass:sp.value,approved:false};
+ localStorage.setItem("users",JSON.stringify(users));
+ alert("تم إرسال الحساب للمراجعة");
+ show("login");
+}
+
+function login(){
+ let u=user.value,p=pass.value;
+ if(u===ADMIN_USER && p===ADMIN_PASS){
+  show("admin");loadUsers();return;
+ }
+ if(!users[u]||users[u].pass!==p){alert("بيانات خاطئة");return;}
+ if(!users[u].approved){alert("الحساب قيد المراجعة");return;}
+ localStorage.setItem("current",u);
+ show("home");
+ welcome.innerText="مرحبًا "+u;
+}
+
+function loadUsers(){
+ usersList.innerHTML="";
+ for(let u in users){
+  if(!users[u].approved){
+   usersList.innerHTML+=`
+   <div class="user">
+   ${u}
+   <button onclick="approve('${u}')">موافقة</button>
+   <button onclick="reject('${u}')">رفض</button>
+   </div>`;
+  }
+ }
+}
+
+function approve(u){
+ users[u].approved=true;
+ localStorage.setItem("users",JSON.stringify(users));
+ loadUsers();
+}
+
+function reject(u){
+ delete users[u];
+ localStorage.setItem("users",JSON.stringify(users));
+ loadUsers();
+}
+
+function logout(){
+ localStorage.removeItem("current");
+ show("login");
+}
+
+function show(id){
+ document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+ document.getElementById(id).classList.add("active");
+}
+</script>
+
+</body>
+</html>
